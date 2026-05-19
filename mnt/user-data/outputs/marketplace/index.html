@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAISON NOVA — Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="goToMode('buyer')">MAISON <span>Nova</span></div>
+  <div class="header-right">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabBuyer" onclick="goToMode('buyer')">🛍 Acheteur</button>
+      <button class="mode-tab" id="tabSeller" onclick="onSellerTabClick()">🏪 Vendeur</button>
+    </div>
+    <div class="user-chip-wrapper" id="userChipWrapper" style="display:none">
+      <div class="user-chip" onclick="toggleUserMenu()">
+        <div class="user-chip-avatar" id="userChipAvatar"></div>
+        <span class="user-chip-name" id="userChipName"></span>
+        <span style="color:#7A6848;font-size:0.7rem">▾</span>
+      </div>
+      <div class="user-menu" id="userMenu">
+        <button class="user-menu-item" onclick="goToMode('seller');toggleUserMenu()">🏪 Mon tableau de bord</button>
+        <button class="user-menu-item" onclick="goToMode('buyer');toggleUserMenu()">🛍 Voir la boutique</button>
+        <hr class="user-menu-sep">
+        <button class="user-menu-item danger" onclick="doLogout()">↩ Se déconnecter</button>
+      </div>
+    </div>
+    <button class="cart-btn" onclick="toggleCart()">
+      🛒 Panier <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero" id="heroSection">
+  <div class="hero-text">
+    <div class="hero-tag">✦ Marketplace 2025</div>
+    <h1>Achetez & Vendez<br><em>En Toute Confiance</em></h1>
+    <p>Des vendeurs vérifiés, des produits de qualité, une livraison sécurisée. Rejoignez notre communauté de commerce de confiance.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="goToMode('buyer')">Explorer la boutique →</button>
+      <button class="btn-secondary" onclick="goToMode('seller')">Devenir vendeur</button>
+    </div>
+    <div class="hero-stats">
+      <div><span class="stat-num" id="statProduits">0</span><span class="stat-label">Produits</span></div>
+      <div><span class="stat-num" id="statVendeurs">0</span><span class="stat-label">Vendeurs</span></div>
+      <div><span class="stat-num">100%</span><span class="stat-label">Sécurisé</span></div>
+    </div>
+  </div>
+  <div class="hero-deco">
+    <div class="deco-circle"><div class="deco-inner">✦</div></div>
+  </div>
+</div>
+
+<!-- APP LAYOUT -->
+<div class="app-layout" id="appLayout" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="mainSidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">✦ Vendeurs</div>
+      <div id="sellersList"></div>
+    </div>
+    <div class="sidebar-section filter-section">
+      <div class="sidebar-title">Filtres</div>
+      <label>Catégorie</label>
+      <select class="filter-select" id="filterCat" onchange="renderProducts()">
+        <option value="">Toutes les catégories</option>
+      </select>
+      <label>Prix (FCFA)</label>
+      <div class="price-range">
+        <input type="number" class="price-input" id="priceMin" placeholder="Min">
+        <span>—</span>
+        <input type="number" class="price-input" id="priceMax" placeholder="Max">
+      </div>
+      <label>Livraison</label>
+      <select class="filter-select" id="filterDelivery" onchange="renderProducts()">
+        <option value="">Tous</option>
+        <option value="domicile">Livraison à domicile</option>
+        <option value="retrait">Retrait en boutique</option>
+      </select>
+      <button class="apply-filter-btn" onclick="renderProducts()">Appliquer les filtres</button>
+    </div>
+  </aside>
+
+  <!-- BUYER MODE -->
+  <div class="main" id="buyerMode">
+    <div class="shop-header">
+      <div class="shop-title">Tous les produits <span id="productCountLabel"></span></div>
+      <div class="top-bar">
+        <div class="search-bar">
+          <span style="color:var(--muted)">🔍</span>
+          <input type="text" id="searchInput" placeholder="Rechercher..." oninput="renderProducts()">
+        </div>
+        <select class="sort-select" id="sortSelect" onchange="renderProducts()">
+          <option value="default">Trier par : Défaut</option>
+          <option value="price-asc">Prix croissant</option>
+          <option value="price-desc">Prix décroissant</option>
+          <option value="rating">Mieux notés</option>
+          <option value="stock">En stock d'abord</option>
+        </select>
+      </div>
+    </div>
+    <div class="cat-chips" id="catChips"></div>
+    <div class="products-grid" id="productsGrid"></div>
+  </div>
+
+  <!-- SELLER MODE -->
+  <div class="seller-mode" id="sellerMode">
+    <div class="seller-stats-row" id="sellerStatsRow"></div>
+    <div class="seller-form-card">
+      <div class="form-title">Ajouter un produit</div>
+      <div class="form-subtitle">Remplissez les informations de votre produit. Il sera visible immédiatement sur la marketplace.</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom du produit *</label>
+          <input type="text" id="fNom" placeholder="Ex: Sac artisanal en cuir">
+        </div>
+        <div class="form-group">
+          <label>Catégorie *</label>
+          <select id="fCat">
+            <option value="">Choisir...</option>
+            <option>Accessoires</option><option>Maroquinerie</option><option>Parfumerie</option>
+            <option>Vêtements</option><option>Épicerie fine</option><option>Décoration</option>
+            <option>Culture</option><option>Cosmétiques</option><option>Papeterie</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Prix (FCFA) *</label>
+          <input type="number" id="fPrix" placeholder="Ex: 25000">
+        </div>
+        <div class="form-group">
+          <label>Stock disponible *</label>
+          <input type="number" id="fStock" placeholder="Ex: 10">
+        </div>
+        <div class="form-group full">
+          <label>Description *</label>
+          <textarea id="fDesc" placeholder="Décrivez votre produit en détail..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Icône du produit <span style="color:var(--muted);font-weight:400">(si pas d'image)</span></label>
+          <div class="emoji-picker" id="emojiPicker"></div>
+          <input type="hidden" id="fEmoji" value="📦">
+        </div>
+        <div class="form-group full">
+          <label>Photos & Vidéos du produit <span style="color:var(--gold)">Nouveau ✦</span></label>
+          <div class="media-upload-zone" id="mediaUploadZone">
+            <input type="file" id="fMedia" accept="image/*,video/*" multiple onchange="handleMediaUpload(event)">
+            <div class="media-upload-icon">📷</div>
+            <div class="media-upload-label"><strong>Cliquez ou glissez</strong> vos fichiers ici</div>
+            <div class="media-upload-hint">Images (JPG, PNG, WEBP) · Vidéos (MP4, MOV) · Max 5 fichiers · 10 Mo chacun</div>
+          </div>
+          <div class="media-previews" id="mediaPreviews"></div>
+        </div>
+        <div class="form-group">
+          <label>Livraison proposée</label>
+          <select id="fLivraison">
+            <option value="both">Domicile & Retrait</option>
+            <option value="domicile">Livraison à domicile</option>
+            <option value="retrait">Retrait uniquement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>WhatsApp vendeur</label>
+          <input type="tel" id="fWhatsapp" placeholder="+229 XX XX XX XX">
+        </div>
+      </div>
+      <button class="submit-btn" onclick="addProduct()">✦ Publier le produit</button>
+    </div>
+
+    <div class="seller-form-card">
+      <div class="form-title">Mes produits</div>
+      <div class="form-subtitle" id="myProductsSubtitle">Gérez vos produits publiés sur la marketplace.</div>
+      <div class="my-products-list" id="myProductsList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>MAISON Nova</strong> — Marketplace<br><br>
+  © 2025 — Plateforme de commerce de confiance. Vendeurs vérifiés · Paiement sécurisé · Livraison garantie
+</footer>
+
+<!-- CART -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header">
+    <div class="cart-title">Mon Panier</div>
+    <button class="close-btn" onclick="toggleCart()">×</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer">
+    <div class="delivery-section">
+      <label>Mode de livraison</label>
+      <div class="delivery-options">
+        <div class="delivery-opt selected" id="optDomicile" onclick="selectDelivery('domicile')">
+          <span class="d-icon">🚚</span>Domicile
+          <div class="delivery-fee">+2 000 FCFA</div>
+        </div>
+        <div class="delivery-opt" id="optRetrait" onclick="selectDelivery('retrait')">
+          <span class="d-icon">🏪</span>Retrait
+          <div class="delivery-fee">Gratuit</div>
+        </div>
+      </div>
+    </div>
+    <div class="cart-total">
+      <span class="cart-total-label">Total</span>
+      <span class="cart-total-amount" id="cartTotal">0 FCFA</span>
+    </div>
+    <button class="checkout-btn" onclick="openCheckout()">🛒 Commander maintenant</button>
+    <button class="whatsapp-btn" onclick="orderViaWhatsApp()">📱 Commander via WhatsApp</button>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleModalClick(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-body">
+      <div class="modal-image-side" style="padding:0;overflow:hidden;position:relative;">
+        <div class="modal-gallery" id="modalGallery">
+          <!-- slides injected by JS -->
+          <button class="modal-gallery-nav prev" id="galleryPrev" onclick="galleryNav(-1)" style="display:none">‹</button>
+          <button class="modal-gallery-nav next" id="galleryNext" onclick="galleryNav(1)" style="display:none">›</button>
+          <div class="modal-gallery-dots" id="galleryDots"></div>
+        </div>
+        <div style="padding:16px 20px;border-top:1px solid var(--border);">
+          <div id="modalBadgeImg"></div>
+          <div class="modal-seller-info">
+            <div class="modal-seller-name" id="modalSellerName"></div>
+            <div class="modal-seller-meta" id="modalSellerMeta"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-info-side">
+        <div class="modal-cat" id="modalCat"></div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-rating" id="modalRating"></div>
+        <div class="modal-price-row">
+          <div class="modal-price" id="modalPrice"></div>
+          <div class="modal-price-unit">FCFA</div>
+        </div>
+        <hr class="modal-divider">
+        <div class="modal-desc" id="modalDesc"></div>
+        <div class="modal-features" id="modalFeatures"></div>
+        <div class="modal-stock-row" id="modalStock"></div>
+        <div class="modal-qty-row">
+          <span class="modal-qty-label">Qté :</span>
+          <div class="qty-control">
+            <button onclick="changeModalQty(-1)">−</button>
+            <span id="modalQtyVal">1</span>
+            <button onclick="changeModalQty(1)">+</button>
+          </div>
+        </div>
+        <button class="modal-add-btn" id="modalAddBtn" onclick="addFromModal()">🛒 Ajouter au panier</button>
+      </div>
+    </div>
+    <div class="modal-similar">
+      <h3>✦ Vous pourriez aussi aimer</h3>
+      <div class="similar-grid" id="similarGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="checkout-overlay" id="checkoutOverlay">
+  <div class="checkout-box" id="checkoutBox">
+
+    <!-- STEP INDICATOR -->
+    <div class="checkout-steps">
+      <div class="ck-step active" id="ckStep1"><span class="ck-step-num">1</span><span class="ck-step-label">Coordonnées</span></div>
+      <div class="ck-step-line"></div>
+      <div class="ck-step" id="ckStep2"><span class="ck-step-num">2</span><span class="ck-step-label">Paiement</span></div>
+      <div class="ck-step-line"></div>
+      <div class="ck-step" id="ckStep3"><span class="ck-step-num">3</span><span class="ck-step-label">Confirmation</span></div>
+    </div>
+
+    <!-- STEP 1 : COORDONNÉES -->
+    <div class="ck-panel" id="ckPanel1">
+      <div class="ck-panel-header">
+        <h2>📋 Vos coordonnées</h2>
+        <button class="close-btn" style="color:#8A7A60" onclick="closeCheckout()">×</button>
+      </div>
+      <div class="ck-body">
+        <div class="checkout-summary" id="checkoutSummary"></div>
+        <div class="ck-form">
+          <div class="ck-row">
+            <div class="ck-field">
+              <label>Nom complet *</label>
+              <input type="text" id="cNom" placeholder="Ex: Kofi Mensah">
+            </div>
+            <div class="ck-field">
+              <label>Téléphone *</label>
+              <input type="tel" id="cTel" placeholder="+229 XX XX XX XX">
+            </div>
+          </div>
+          <div class="ck-field" id="cAdresseWrap">
+            <label>Adresse de livraison *</label>
+            <input type="text" id="cAdresse" placeholder="Quartier, rue, point de repère...">
+          </div>
+          <div class="ck-field">
+            <label>Email (reçu de commande)</label>
+            <input type="email" id="cEmail" placeholder="votre@email.com">
+          </div>
+          <div class="ck-field">
+            <label>Note pour le vendeur</label>
+            <textarea id="cNotes" placeholder="Instructions particulières..."></textarea>
+          </div>
+        </div>
+        <button class="ck-next-btn" onclick="goToPayment()">Choisir le paiement →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 : PAIEMENT -->
+    <div class="ck-panel" id="ckPanel2" style="display:none">
+      <div class="ck-panel-header">
+        <button class="ck-back-btn" onclick="goToStep(1)">← Retour</button>
+        <h2>💳 Mode de paiement</h2>
+        <button class="close-btn" style="color:#8A7A60" onclick="closeCheckout()">×</button>
+      </div>
+      <div class="ck-body">
+        <div class="ck-amount-display" id="ckAmountDisplay"></div>
+
+        <!-- PAYMENT METHOD TABS -->
+        <div class="pay-methods">
+          <div class="pay-method-btn active" id="pmMobile" onclick="selectPayMethod('mobile')">
+            <span class="pm-icon">📱</span>
+            <span class="pm-label">Mobile Money</span>
+          </div>
+          <div class="pay-method-btn" id="pmCard" onclick="selectPayMethod('card')">
+            <span class="pm-icon">💳</span>
+            <span class="pm-label">Carte bancaire</span>
+          </div>
+          <div class="pay-method-btn" id="pmCash" onclick="selectPayMethod('cash')">
+            <span class="pm-icon">💵</span>
+            <span class="pm-label">Livraison</span>
+          </div>
+          <div class="pay-method-btn" id="pmTransfer" onclick="selectPayMethod('transfer')">
+            <span class="pm-icon">🏦</span>
+            <span class="pm-label">Virement</span>
+          </div>
+        </div>
+
+        <!-- MOBILE MONEY -->
+        <div class="pay-panel" id="ppMobile">
+          <div class="momo-operators">
+            <div class="momo-op active" id="opMTN" onclick="selectOperator('MTN')">
+              <div class="momo-op-logo" style="background:#FFCC00;color:#000">MTN</div>
+              <span>MTN MoMo</span>
+            </div>
+            <div class="momo-op" id="opMoov" onclick="selectOperator('Moov')">
+              <div class="momo-op-logo" style="background:#0057A8;color:#fff">Moov</div>
+              <span>Moov Money</span>
+            </div>
+            <div class="momo-op" id="opWave" onclick="selectOperator('Wave')">
+              <div class="momo-op-logo" style="background:#1DC7EA;color:#fff">W</div>
+              <span>Wave</span>
+            </div>
+          </div>
+          <div class="pay-instruction">
+            <div class="pay-instr-step"><span class="instr-num">1</span><span>Composez <strong id="momoCode">*133#</strong> sur votre téléphone</span></div>
+            <div class="pay-instr-step"><span class="instr-num">2</span><span>Sélectionnez <strong>Payer une facture</strong></span></div>
+            <div class="pay-instr-step"><span class="instr-num">3</span><span>Entrez le numéro marchand : <strong>+229 01 23 45 67</strong></span></div>
+            <div class="pay-instr-step"><span class="instr-num">4</span><span>Montant : <strong id="momoAmount">0 FCFA</strong></span></div>
+            <div class="pay-instr-step"><span class="instr-num">5</span><span>Entrez votre PIN et confirmez</span></div>
+          </div>
+          <div class="ck-field" style="margin-top:16px">
+            <label>Numéro Mobile Money utilisé *</label>
+            <input type="tel" id="momoNum" placeholder="+229 XX XX XX XX">
+          </div>
+          <div class="ck-field">
+            <label>Référence de transaction *</label>
+            <input type="text" id="momoRef" placeholder="Ex: TXN20250514XXXX">
+          </div>
+        </div>
+
+        <!-- CARTE BANCAIRE -->
+        <div class="pay-panel" id="ppCard" style="display:none">
+          <div class="card-visual" id="cardVisual">
+            <div class="card-chip">▪▪▪</div>
+            <div class="card-number" id="cardNumDisplay">•••• •••• •••• ••••</div>
+            <div class="card-bottom">
+              <div><div class="card-meta-label">TITULAIRE</div><div class="card-meta-val" id="cardNameDisplay">VOTRE NOM</div></div>
+              <div><div class="card-meta-label">EXPIRY</div><div class="card-meta-val" id="cardExpDisplay">MM/AA</div></div>
+            </div>
+          </div>
+          <div class="ck-form" style="margin-top:16px">
+            <div class="ck-field">
+              <label>Numéro de carte *</label>
+              <input type="text" id="cardNum" placeholder="0000 0000 0000 0000" maxlength="19" oninput="formatCardNum(this)">
+            </div>
+            <div class="ck-row">
+              <div class="ck-field">
+                <label>Date d'expiration *</label>
+                <input type="text" id="cardExp" placeholder="MM/AA" maxlength="5" oninput="formatCardExp(this)">
+              </div>
+              <div class="ck-field">
+                <label>CVV *</label>
+                <input type="password" id="cardCvv" placeholder="•••" maxlength="4">
+              </div>
+            </div>
+            <div class="ck-field">
+              <label>Nom sur la carte *</label>
+              <input type="text" id="cardName" placeholder="NOM PRÉNOM" oninput="document.getElementById('cardNameDisplay').textContent=this.value.toUpperCase()||'VOTRE NOM'">
+            </div>
+          </div>
+          <div class="card-security-note">🔒 Paiement sécurisé SSL 256 bits · Données cryptées · Jamais stockées</div>
+        </div>
+
+        <!-- CASH -->
+        <div class="pay-panel" id="ppCash" style="display:none">
+          <div class="cash-info">
+            <div class="cash-icon">💵</div>
+            <h3>Paiement à la livraison</h3>
+            <p>Préparez le montant exact en espèces. Notre livreur passera selon l'horaire convenu.</p>
+            <div class="cash-details">
+              <div class="cash-detail-row"><span>Montant à préparer</span><strong id="cashAmount">0 FCFA</strong></div>
+              <div class="cash-detail-row"><span>Délai de livraison</span><strong>24 – 48h</strong></div>
+              <div class="cash-detail-row"><span>Zone couverte</span><strong>Porto-Novo & environs</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIREMENT -->
+        <div class="pay-panel" id="ppTransfer" style="display:none">
+          <div class="transfer-info">
+            <h3>🏦 Coordonnées bancaires</h3>
+            <div class="transfer-details">
+              <div class="transfer-row"><span>Banque</span><strong>BCEAO / BOA Bénin</strong></div>
+              <div class="transfer-row"><span>Titulaire</span><strong>MAISON NOVA SARL</strong></div>
+              <div class="transfer-row"><span>IBAN</span><strong>BJ66 BJ00 6103 1016 9010 0940 013</strong></div>
+              <div class="transfer-row"><span>BIC / SWIFT</span><strong>BOAFBJBJ</strong></div>
+              <div class="transfer-row"><span>Motif</span><strong id="transferRef">CMDXXXX</strong></div>
+              <div class="transfer-row"><span>Montant</span><strong id="transferAmount">0 FCFA</strong></div>
+            </div>
+            <div class="transfer-note">⏱ Le paiement est traité sous 24h ouvrées. Votre commande est réservée pendant 48h.</div>
+          </div>
+          <div class="ck-field" style="margin-top:14px">
+            <label>Référence de virement *</label>
+            <input type="text" id="transferRefInput" placeholder="Entrez la référence après virement">
+          </div>
+        </div>
+
+        <button class="ck-next-btn" onclick="processPayment()">Valider le paiement →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 : CONFIRMATION -->
+    <div class="ck-panel" id="ckPanel3" style="display:none">
+      <div class="ck-body" style="text-align:center;padding:48px 36px">
+        <div class="confirm-anim" id="confirmAnim">✅</div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.8rem;margin:20px 0 10px">Commande confirmée !</h2>
+        <p id="confirmMessage" style="color:var(--muted);line-height:1.6;margin-bottom:24px"></p>
+        <div class="confirm-order-card" id="confirmOrderCard"></div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap">
+          <button class="ck-next-btn" style="flex:1;max-width:200px" onclick="sendWhatsAppConfirm()">📱 WhatsApp</button>
+          <button class="ck-next-btn" style="flex:1;max-width:200px;background:var(--dark)" onclick="closeCheckout()">Fermer</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-top">
+      <span class="logo">MAISON <span>Nova</span></span>
+      <p>Espace Vendeurs — Gérez votre boutique</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="authTabLogin" onclick="switchAuthTab('login')">Se connecter</button>
+        <button class="auth-tab" id="authTabRegister" onclick="switchAuthTab('register')">S'inscrire</button>
+      </div>
+    </div>
+    <div class="auth-body">
+      <div id="loginForm">
+        <div class="auth-info" id="loginInfo"></div>
+        <div class="auth-error" id="loginError"></div>
+        <div class="auth-form">
+          <div class="auth-input-group">
+            <label>Email</label>
+            <input type="email" class="auth-input" id="loginEmail" placeholder="votre@email.com">
+          </div>
+          <div class="auth-input-group">
+            <label>Mot de passe</label>
+            <input type="password" class="auth-input" id="loginPassword" placeholder="••••••••">
+          </div>
+          <button class="auth-submit" onclick="doLogin()">Se connecter →</button>
+          <p style="text-align:center;font-size:0.75rem;color:var(--muted)">Pas encore vendeur ? <a href="#" onclick="switchAuthTab('register');return false;" style="color:var(--gold);text-decoration:none">Créer un compte</a></p>
+        </div>
+      </div>
+      <div id="registerForm" style="display:none">
+        <div class="auth-error" id="registerError"></div>
+        <div class="auth-form">
+          <div class="auth-input-group">
+            <label>Nom de la boutique *</label>
+            <input type="text" class="auth-input" id="regNom" placeholder="Ex: Amara Boutique">
+          </div>
+          <div class="auth-input-group">
+            <label>Email *</label>
+            <input type="email" class="auth-input" id="regEmail" placeholder="votre@email.com">
+          </div>
+          <div class="auth-input-group">
+            <label>Téléphone / WhatsApp *</label>
+            <input type="tel" class="auth-input" id="regTel" placeholder="+229 XX XX XX XX">
+          </div>
+          <div class="auth-input-group">
+            <label>Mot de passe *</label>
+            <input type="password" class="auth-input" id="regPwd" placeholder="Min. 6 caractères">
+          </div>
+          <div class="auth-input-group">
+            <label>Avatar de la boutique</label>
+            <div class="auth-avatar-row" id="authAvatarPicker"></div>
+            <input type="hidden" id="regAvatar" value="🏪">
+          </div>
+          <button class="auth-submit" onclick="doRegister()">Créer mon compte →</button>
+          <p style="text-align:center;font-size:0.72rem;color:var(--muted)">En créant un compte, vous acceptez nos conditions d'utilisation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

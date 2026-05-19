@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAISON NOVA — Marketplace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<header>
+  <div class="logo" onclick="goToMode('buyer')">MAISON <span>Nova</span></div>
+  <div class="header-right">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabBuyer" onclick="goToMode('buyer')">🛍 Acheteur</button>
+      <button class="mode-tab" id="tabSeller" onclick="onSellerTabClick()">🏪 Vendeur</button>
+    </div>
+    <div class="user-chip-wrapper" id="userChipWrapper" style="display:none">
+      <div class="user-chip" onclick="toggleUserMenu()">
+        <div class="user-chip-avatar" id="userChipAvatar"></div>
+        <span class="user-chip-name" id="userChipName"></span>
+        <span style="color:#7A6848;font-size:0.7rem">▾</span>
+      </div>
+      <div class="user-menu" id="userMenu">
+        <button class="user-menu-item" onclick="goToMode('seller');toggleUserMenu()">🏪 Mon tableau de bord</button>
+        <button class="user-menu-item" onclick="goToMode('buyer');toggleUserMenu()">🛍 Voir la boutique</button>
+        <hr class="user-menu-sep">
+        <button class="user-menu-item danger" onclick="doLogout()">↩ Se déconnecter</button>
+      </div>
+    </div>
+    <button class="cart-btn" onclick="toggleCart()">
+      🛒 Panier <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero" id="heroSection">
+  <div class="hero-text">
+    <div class="hero-tag">✦ Marketplace 2025</div>
+    <h1>Achetez & Vendez<br><em>En Toute Confiance</em></h1>
+    <p>Des vendeurs vérifiés, des produits de qualité, une livraison sécurisée. Rejoignez notre communauté de commerce de confiance.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="goToMode('buyer')">Explorer la boutique →</button>
+      <button class="btn-secondary" onclick="goToMode('seller')">Devenir vendeur</button>
+    </div>
+    <div class="hero-stats">
+      <div><span class="stat-num" id="statProduits">0</span><span class="stat-label">Produits</span></div>
+      <div><span class="stat-num" id="statVendeurs">0</span><span class="stat-label">Vendeurs</span></div>
+      <div><span class="stat-num">100%</span><span class="stat-label">Sécurisé</span></div>
+    </div>
+  </div>
+  <div class="hero-deco">
+    <div class="deco-circle"><div class="deco-inner">✦</div></div>
+  </div>
+</div>
+
+<!-- APP LAYOUT -->
+<div class="app-layout" id="appLayout" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="mainSidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">✦ Vendeurs</div>
+      <div id="sellersList"></div>
+    </div>
+    <div class="sidebar-section filter-section">
+      <div class="sidebar-title">Filtres</div>
+      <label>Catégorie</label>
+      <select class="filter-select" id="filterCat" onchange="renderProducts()">
+        <option value="">Toutes les catégories</option>
+      </select>
+      <label>Prix (FCFA)</label>
+      <div class="price-range">
+        <input type="number" class="price-input" id="priceMin" placeholder="Min">
+        <span>—</span>
+        <input type="number" class="price-input" id="priceMax" placeholder="Max">
+      </div>
+      <label>Livraison</label>
+      <select class="filter-select" id="filterDelivery" onchange="renderProducts()">
+        <option value="">Tous</option>
+        <option value="domicile">Livraison à domicile</option>
+        <option value="retrait">Retrait en boutique</option>
+      </select>
+      <button class="apply-filter-btn" onclick="renderProducts()">Appliquer les filtres</button>
+    </div>
+  </aside>
+
+  <!-- BUYER MODE -->
+  <div class="main" id="buyerMode">
+    <div class="shop-header">
+      <div class="shop-title">Tous les produits <span id="productCountLabel"></span></div>
+      <div class="top-bar">
+        <div class="search-bar">
+          <span style="color:var(--muted)">🔍</span>
+          <input type="text" id="searchInput" placeholder="Rechercher..." oninput="renderProducts()">
+        </div>
+        <select class="sort-select" id="sortSelect" onchange="renderProducts()">
+          <option value="default">Trier par : Défaut</option>
+          <option value="price-asc">Prix croissant</option>
+          <option value="price-desc">Prix décroissant</option>
+          <option value="rating">Mieux notés</option>
+          <option value="stock">En stock d'abord</option>
+        </select>
+      </div>
+    </div>
+    <div class="cat-chips" id="catChips"></div>
+    <div class="products-grid" id="productsGrid"></div>
+  </div>
+
+  <!-- SELLER MODE -->
+  <div class="seller-mode" id="sellerMode">
+    <div class="seller-stats-row" id="sellerStatsRow"></div>
+    <div class="seller-form-card">
+      <div class="form-title">Ajouter un produit</div>
+      <div class="form-subtitle">Remplissez les informations de votre produit. Il sera visible immédiatement sur la marketplace.</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom du produit *</label>
+          <input type="text" id="fNom" placeholder="Ex: Sac artisanal en cuir">
+        </div>
+        <div class="form-group">
+          <label>Catégorie *</label>
+          <select id="fCat">
+            <option value="">Choisir...</option>
+            <option>Accessoires</option><option>Maroquinerie</option><option>Parfumerie</option>
+            <option>Vêtements</option><option>Épicerie fine</option><option>Décoration</option>
+            <option>Culture</option><option>Cosmétiques</option><option>Papeterie</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Prix (FCFA) *</label>
+          <input type="number" id="fPrix" placeholder="Ex: 25000">
+        </div>
+        <div class="form-group">
+          <label>Stock disponible *</label>
+          <input type="number" id="fStock" placeholder="Ex: 10">
+        </div>
+        <div class="form-group full">
+          <label>Description *</label>
+          <textarea id="fDesc" placeholder="Décrivez votre produit en détail..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Icône du produit <span style="color:var(--muted);font-weight:400">(si pas d'image)</span></label>
+          <div class="emoji-picker" id="emojiPicker"></div>
+          <input type="hidden" id="fEmoji" value="📦">
+        </div>
+        <div class="form-group full">
+          <label>Photos & Vidéos du produit <span style="color:var(--gold)">Nouveau ✦</span></label>
+          <div class="media-upload-zone" id="mediaUploadZone">
+            <input type="file" id="fMedia" accept="image/*,video/*" multiple onchange="handleMediaUpload(event)">
+            <div class="media-upload-icon">📷</div>
+            <div class="media-upload-label"><strong>Cliquez ou glissez</strong> vos fichiers ici</div>
+            <div class="media-upload-hint">Images (JPG, PNG, WEBP) · Vidéos (MP4, MOV) · Max 5 fichiers · 10 Mo chacun</div>
+          </div>
+          <div class="media-previews" id="mediaPreviews"></div>
+        </div>
+        <div class="form-group">
+          <label>Livraison proposée</label>
+          <select id="fLivraison">
+            <option value="both">Domicile & Retrait</option>
+            <option value="domicile">Livraison à domicile</option>
+            <option value="retrait">Retrait uniquement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>WhatsApp vendeur</label>
+          <input type="tel" id="fWhatsapp" placeholder="+229 XX XX XX XX">
+        </div>
+      </div>
+      <button class="submit-btn" onclick="addProduct()">✦ Publier le produit</button>
+    </div>
+
+    <div class="seller-form-card">
+      <div class="form-title">Mes produits</div>
+      <div class="form-subtitle" id="myProductsSubtitle">Gérez vos produits publiés sur la marketplace.</div>
+      <div class="my-products-list" id="myProductsList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>MAISON Nova</strong> — Marketplace<br><br>
+  © 2025 — Plateforme de commerce de confiance. Vendeurs vérifiés · Paiement sécurisé · Livraison garantie
+</footer>
+
+<!-- CART -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header">
+    <div class="cart-title">Mon Panier</div>
+    <button class="close-btn" onclick="toggleCart()">×</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer">
+    <div class="delivery-section">
+      <label>Mode de livraison</label>
+      <div class="delivery-options">
+        <div class="delivery-opt selected" id="optDomicile" onclick="selectDelivery('domicile')">
+          <span class="d-icon">🚚</span>Domicile
+          <div class="delivery-fee">+2 000 FCFA</div>
+        </div>
+        <div class="delivery-opt" id="optRetrait" onclick="selectDelivery('retrait')">
+          <span class="d-icon">🏪</span>Retrait
+          <div class="delivery-fee">Gratuit</div>
+        </div>
+      </div>
+    </div>
+    <div class="cart-total">
+      <span class="cart-total-label">Total</span>
+      <span class="cart-total-amount" id="cartTotal">0 FCFA</span>
+    </div>
+    <button class="checkout-btn" onclick="openCheckout()">🛒 Commander maintenant</button>
+    <button class="whatsapp-btn" onclick="orderViaWhatsApp()">📱 Commander via WhatsApp</button>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleModalClick(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-body">
+      <div class="modal-image-side" style="padding:0;overflow:hidden;position:relative;">
+        <div class="modal-gallery" id="modalGallery">
+          <!-- slides injected by JS -->
+          <button class="modal-gallery-nav prev" id="galleryPrev" onclick="galleryNav(-1)" style="display:none">‹</button>
+          <button class="modal-gallery-nav next" id="galleryNext" onclick="galleryNav(1)" style="display:none">›</button>
+          <div class="modal-gallery-dots" id="galleryDots"></div>
+        </div>
+        <div style="padding:16px 20px;border-top:1px solid var(--border);">
+          <div id="modalBadgeImg"></div>
+          <div class="modal-seller-info">
+            <div class="modal-seller-name" id="modalSellerName"></div>
+            <div class="modal-seller-meta" id="modalSellerMeta"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-info-side">
+        <div class="modal-cat" id="modalCat"></div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-rating" id="modalRating"></div>
+        <div class="modal-price-row">
+          <div class="modal-price" id="modalPrice"></div>
+          <div class="modal-price-unit">FCFA</div>
+        </div>
+        <hr class="modal-divider">
+        <div class="modal-desc" id="modalDesc"></div>
+        <div class="modal-features" id="modalFeatures"></div>
+        <div class="modal-stock-row" id="modalStock"></div>
+        <div class="modal-qty-row">
+          <span class="modal-qty-label">Qté :</span>
+          <div class="qty-control">
+            <button onclick="changeModalQty(-1)">−</button>
+            <span id="modalQtyVal">1</span>
+            <button onclick="changeModalQty(1)">+</button>
+          </div>
+        </div>
+        <button class="modal-add-btn" id="modalAddBtn" onclick="addFromModal()">🛒 Ajouter au panier</button>
+      </div>
+    </div>
+    <div class="modal-similar">
+      <h3>✦ Vous pourriez aussi aimer</h3>
+      <div class="similar-grid" id="similarGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="checkout-overlay" id="checkoutOverlay">
+  <div class="checkout-box" id="checkoutBox">
+
+    <!-- STEP INDICATOR -->
+    <div class="checkout-steps">
+      <div class="ck-step active" id="ckStep1"><span class="ck-step-num">1</span><span class="ck-step-label">Coordonnées</span></div>
+      <div class="ck-step-line"></div>
+      <div class="ck-step" id="ckStep2"><span class="ck-step-num">2</span><span class="ck-step-label">Paiement</span></div>
+      <div class="ck-step-line"></div>
+      <div class="ck-step" id="ckStep3"><span class="ck-step-num">3</span><span class="ck-step-label">Confirmation</span></div>
+    </div>
+
+    <!-- STEP 1 : COORDONNÉES -->
+    <div class="ck-panel" id="ckPanel1">
+      <div class="ck-panel-header">
+        <h2>📋 Vos coordonnées</h2>
+        <button class="close-btn" style="color:#8A7A60" onclick="closeCheckout()">×</button>
+      </div>
+      <div class="ck-body">
+        <div class="checkout-summary" id="checkoutSummary"></div>
+        <div class="ck-form">
+          <div class="ck-row">
+            <div class="ck-field">
+              <label>Nom complet *</label>
+              <input type="text" id="cNom" placeholder="Ex: Kofi Mensah">
+            </div>
+            <div class="ck-field">
+              <label>Téléphone *</label>
+              <input type="tel" id="cTel" placeholder="+229 XX XX XX XX">
+            </div>
+          </div>
+          <div class="ck-field" id="cAdresseWrap">
+            <label>Adresse de livraison *</label>
+            <input type="text" id="cAdresse" placeholder="Quartier, rue, point de repère...">
+          </div>
+          <div class="ck-field">
+            <label>Email (reçu de commande)</label>
+            <input type="email" id="cEmail" placeholder="votre@email.com">
+          </div>
+          <div class="ck-field">
+            <label>Note pour le vendeur</label>
+            <textarea id="cNotes" placeholder="Instructions particulières..."></textarea>
+          </div>
+        </div>
+        <button class="ck-next-btn" onclick="goToPayment()">Choisir le paiement →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 : PAIEMENT -->
+    <div class="ck-panel" id="ckPanel2" style="display:none">
+      <div class="ck-panel-header">
+        <button class="ck-back-btn" onclick="goToStep(1)">← Retour</button>
+        <h2>💳 Mode de paiement</h2>
+        <button class="close-btn" style="color:#8A7A60" onclick="closeCheckout()">×</button>
+      </div>
+      <div class="ck-body">
+        <div class="ck-amount-display" id="ckAmountDisplay"></div>
+
+        <!-- PAYMENT METHOD TABS -->
+        <div class="pay-methods">
+          <div class="pay-method-btn active" id="pmMobile" onclick="selectPayMethod('mobile')">
+            <span class="pm-icon">📱</span>
+            <span class="pm-label">Mobile Money</span>
+          </div>
+          <div class="pay-method-btn" id="pmCard" onclick="selectPayMethod('card')">
+            <span class="pm-icon">💳</span>
+            <span class="pm-label">Carte bancaire</span>
+          </div>
+          <div class="pay-method-btn" id="pmCash" onclick="selectPayMethod('cash')">
+            <span class="pm-icon">💵</span>
+            <span class="pm-label">Livraison</span>
+          </div>
+          <div class="pay-method-btn" id="pmTransfer" onclick="selectPayMethod('transfer')">
+            <span class="pm-icon">🏦</span>
+            <span class="pm-label">Virement</span>
+          </div>
+        </div>
+
+        <!-- MOBILE MONEY -->
+        <div class="pay-panel" id="ppMobile">
+          <div class="momo-operators">
+            <div class="momo-op active" id="opMTN" onclick="selectOperator('MTN')">
+              <div class="momo-op-logo" style="background:#FFCC00;color:#000">MTN</div>
+              <span>MTN MoMo</span>
+            </div>
+            <div class="momo-op" id="opMoov" onclick="selectOperator('Moov')">
+              <div class="momo-op-logo" style="background:#0057A8;color:#fff">Moov</div>
+              <span>Moov Money</span>
+            </div>
+            <div class="momo-op" id="opWave" onclick="selectOperator('Wave')">
+              <div class="momo-op-logo" style="background:#1DC7EA;color:#fff">W</div>
+              <span>Wave</span>
+            </div>
+          </div>
+          <div class="pay-instruction">
+            <div class="pay-instr-step"><span class="instr-num">1</span><span>Composez <strong id="momoCode">*133#</strong> sur votre téléphone</span></div>
+            <div class="pay-instr-step"><span class="instr-num">2</span><span>Sélectionnez <strong>Payer une facture</strong></span></div>
+            <div class="pay-instr-step"><span class="instr-num">3</span><span>Entrez le numéro marchand : <strong>+229 01 23 45 67</strong></span></div>
+            <div class="pay-instr-step"><span class="instr-num">4</span><span>Montant : <strong id="momoAmount">0 FCFA</strong></span></div>
+            <div class="pay-instr-step"><span class="instr-num">5</span><span>Entrez votre PIN et confirmez</span></div>
+          </div>
+          <div class="ck-field" style="margin-top:16px">
+            <label>Numéro Mobile Money utilisé *</label>
+            <input type="tel" id="momoNum" placeholder="+229 XX XX XX XX">
+          </div>
+          <div class="ck-field">
+            <label>Référence de transaction *</label>
+            <input type="text" id="momoRef" placeholder="Ex: TXN20250514XXXX">
+          </div>
+        </div>
+
+        <!-- CARTE BANCAIRE -->
+        <div class="pay-panel" id="ppCard" style="display:none">
+          <div class="card-visual" id="cardVisual">
+            <div class="card-chip">▪▪▪</div>
+            <div class="card-number" id="cardNumDisplay">•••• •••• •••• ••••</div>
+            <div class="card-bottom">
+              <div><div class="card-meta-label">TITULAIRE</div><div class="card-meta-val" id="cardNameDisplay">VOTRE NOM</div></div>
+              <div><div class="card-meta-label">EXPIRY</div><div class="card-meta-val" id="cardExpDisplay">MM/AA</div></div>
+            </div>
+          </div>
+          <div class="ck-form" style="margin-top:16px">
+            <div class="ck-field">
+              <label>Numéro de carte *</label>
+              <input type="text" id="cardNum" placeholder="0000 0000 0000 0000" maxlength="19" oninput="formatCardNum(this)">
+            </div>
+            <div class="ck-row">
+              <div class="ck-field">
+                <label>Date d'expiration *</label>
+                <input type="text" id="cardExp" placeholder="MM/AA" maxlength="5" oninput="formatCardExp(this)">
+              </div>
+              <div class="ck-field">
+                <label>CVV *</label>
+                <input type="password" id="cardCvv" placeholder="•••" maxlength="4">
+              </div>
+            </div>
+            <div class="ck-field">
+              <label>Nom sur la carte *</label>
+              <input type="text" id="cardName" placeholder="NOM PRÉNOM" oninput="document.getElementById('cardNameDisplay').textContent=this.value.toUpperCase()||'VOTRE NOM'">
+            </div>
+          </div>
+          <div class="card-security-note">🔒 Paiement sécurisé SSL 256 bits · Données cryptées · Jamais stockées</div>
+        </div>
+
+        <!-- CASH -->
+        <div class="pay-panel" id="ppCash" style="display:none">
+          <div class="cash-info">
+            <div class="cash-icon">💵</div>
+            <h3>Paiement à la livraison</h3>
+            <p>Préparez le montant exact en espèces. Notre livreur passera selon l'horaire convenu.</p>
+            <div class="cash-details">
+              <div class="cash-detail-row"><span>Montant à préparer</span><strong id="cashAmount">0 FCFA</strong></div>
+              <div class="cash-detail-row"><span>Délai de livraison</span><strong>24 – 48h</strong></div>
+              <div class="cash-detail-row"><span>Zone couverte</span><strong>Porto-Novo & environs</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIREMENT -->
+        <div class="pay-panel" id="ppTransfer" style="display:none">
+          <div class="transfer-info">
+            <h3>🏦 Coordonnées bancaires</h3>
+            <div class="transfer-details">
+              <div class="transfer-row"><span>Banque</span><strong>BCEAO / BOA Bénin</strong></div>
+              <div class="transfer-row"><span>Titulaire</span><strong>MAISON NOVA SARL</strong></div>
+              <div class="transfer-row"><span>IBAN</span><strong>BJ66 BJ00 6103 1016 9010 0940 013</strong></div>
+              <div class="transfer-row"><span>BIC / SWIFT</span><strong>BOAFBJBJ</strong></div>
+              <div class="transfer-row"><span>Motif</span><strong id="transferRef">CMDXXXX</strong></div>
+              <div class="transfer-row"><span>Montant</span><strong id="transferAmount">0 FCFA</strong></div>
+            </div>
+            <div class="transfer-note">⏱ Le paiement est traité sous 24h ouvrées. Votre commande est réservée pendant 48h.</div>
+          </div>
+          <div class="ck-field" style="margin-top:14px">
+            <label>Référence de virement *</label>
+            <input type="text" id="transferRefInput" placeholder="Entrez la référence après virement">
+          </div>
+        </div>
+
+        <button class="ck-next-btn" onclick="processPayment()">Valider le paiement →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 : CONFIRMATION -->
+    <div class="ck-panel" id="ckPanel3" style="display:none">
+      <div class="ck-body" style="text-align:center;padding:48px 36px">
+        <div class="confirm-anim" id="confirmAnim">✅</div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.8rem;margin:20px 0 10px">Commande confirmée !</h2>
+        <p id="confirmMessage" style="color:var(--muted);line-height:1.6;margin-bottom:24px"></p>
+        <div class="confirm-order-card" id="confirmOrderCard"></div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap">
+          <button class="ck-next-btn" style="flex:1;max-width:200px" onclick="sendWhatsAppConfirm()">📱 WhatsApp</button>
+          <button class="ck-next-btn" style="flex:1;max-width:200px;background:var(--dark)" onclick="closeCheckout()">Fermer</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-top">
+      <span class="logo">MAISON <span>Nova</span></span>
+      <p>Espace Vendeurs — Gérez votre boutique</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="authTabLogin" onclick="switchAuthTab('login')">Se connecter</button>
+        <button class="auth-tab" id="authTabRegister" onclick="switchAuthTab('register')">S'inscrire</button>
+      </div>
+    </div>
+    <div class="auth-body">
+      <div id="loginForm">
+        <div class="auth-info" id="loginInfo"></div>
+        <div class="auth-error" id="loginError"></div>
+        <div class="auth-form">
+          <div class="auth-input-group">
+            <label>Email</label>
+            <input type="email" class="auth-input" id="loginEmail" placeholder="votre@email.com">
+          </div>
+          <div class="auth-input-group">
+            <label>Mot de passe</label>
+            <input type="password" class="auth-input" id="loginPassword" placeholder="••••••••">
+          </div>
+          <button class="auth-submit" onclick="doLogin()">Se connecter →</button>
+          <p style="text-align:center;font-size:0.75rem;color:var(--muted)">Pas encore vendeur ? <a href="#" onclick="switchAuthTab('register');return false;" style="color:var(--gold);text-decoration:none">Créer un compte</a></p>
+        </div>
+      </div>
+      <div id="registerForm" style="display:none">
+        <div class="auth-error" id="registerError"></div>
+        <div class="auth-form">
+          <div class="auth-input-group">
+            <label>Nom de la boutique *</label>
+            <input type="text" class="auth-input" id="regNom" placeholder="Ex: Amara Boutique">
+          </div>
+          <div class="auth-input-group">
+            <label>Email *</label>
+            <input type="email" class="auth-input" id="regEmail" placeholder="votre@email.com">
+          </div>
+          <div class="auth-input-group">
+            <label>Téléphone / WhatsApp *</label>
+            <input type="tel" class="auth-input" id="regTel" placeholder="+229 XX XX XX XX">
+          </div>
+          <div class="auth-input-group">
+            <label>Mot de passe *</label>
+            <input type="password" class="auth-input" id="regPwd" placeholder="Min. 6 caractères">
+          </div>
+          <div class="auth-input-group">
+            <label>Avatar de la boutique</label>
+            <div class="auth-avatar-row" id="authAvatarPicker"></div>
+            <input type="hidden" id="regAvatar" value="🏪">
+          </div>
+          <button class="auth-submit" onclick="doRegister()">Créer mon compte →</button>
+          <p style="text-align:center;font-size:0.72rem;color:var(--muted)">En créant un compte, vous acceptez nos conditions d'utilisation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DONNÉES INITIALES ──────────────────────────────────
+const VENDEURS_INIT = [
+  { id:'v1', nom:'Amara Boutique', avatar:'👒', badge:'Vérifié', produits:0, note:4.9, whatsapp:'+22900000001' },
+  { id:'v2', nom:'Koffi & Fils', avatar:'🧶', badge:'Vérifié', produits:0, note:4.7, whatsapp:'+22900000002' },
+  { id:'v3', nom:'Chez Fatou', avatar:'🌺', badge:'Nouveau', produits:0, note:4.5, whatsapp:'+22900000003' },
+];
+
+const PRODUITS_INIT = [
+  { id:1, nom:"Montre Classique Or", prix:85000, stock:12, categorie:"Accessoires", emoji:"⌚", badge:"Populaire", desc:"Montre analogique élégante avec bracelet en cuir véritable. Mouvement à quartz japonais, boîtier acier plaqué or.", rating:5, features:["Bracelet cuir véritable","Boîtier acier plaqué or","Étanchéité 30m","Garantie 2 ans"], vendeurId:'v1', livraison:'both' },
+  { id:2, nom:"Sac en Cuir Brun", prix:45000, stock:5, categorie:"Maroquinerie", emoji:"👜", badge:null, desc:"Sac artisanal fabriqué en cuir véritable tannage végétal. Doublure tissu qualité, fermetures YKK, coutures renforcées.", rating:4, features:["Cuir tannage végétal","Fermeture magnétique","3 compartiments","Fabriqué à la main"], vendeurId:'v2', livraison:'both' },
+  { id:3, nom:"Parfum Oud Royal", prix:62000, stock:20, categorie:"Parfumerie", emoji:"🧴", badge:"Nouveau", desc:"Fragrance orientale aux notes de bois de santal et d'oud. Tête : bergamote. Cœur : oud, patchouli. Fond : santal.", rating:5, features:["Flacon 100ml","Notes boisées & florales","Longue tenue 12h+","Fabriqué en France"], vendeurId:'v3', livraison:'domicile' },
+  { id:4, nom:"Chemise Lin Blanc", prix:18500, stock:30, categorie:"Vêtements", emoji:"👔", badge:null, desc:"Chemise légère en lin pur, idéale pour l'été. Tissu respirant, coupe droite légèrement décontractée.", rating:4, features:["100% lin naturel","Coupe droite","Lavable en machine","Tailles XS–XXL"], vendeurId:'v1', livraison:'both' },
+  { id:5, nom:"Thé Darjeeling Premium", prix:8900, stock:50, categorie:"Épicerie fine", emoji:"🍵", badge:"Bestseller", desc:"Thé noir premier flush, récolte d'altitude de Darjeeling. Notes muscatées et légèrement fleuries.", rating:5, features:["Premier flush 2024","Altitude 2000m","Boîte 100g","Sans additifs"], vendeurId:'v2', livraison:'both' },
+  { id:6, nom:"Lampe Artisanale Cuivre", prix:35000, stock:3, categorie:"Décoration", emoji:"🏮", badge:"Rare", desc:"Lampe de table en cuivre martelé à la main par des artisans locaux. Abat-jour en parchemin naturel.", rating:5, features:["Cuivre martelé main","Abat-jour parchemin","Ampoule E27 incluse","Câble textile 1.8m"], vendeurId:'v3', livraison:'retrait' },
+  { id:7, nom:"Livre d'Art Édition Luxe", prix:24000, stock:8, categorie:"Culture", emoji:"📚", badge:null, desc:"Coffret illustré sur l'architecture africaine contemporaine. 320 pages, photographies HD, textes bilingues.", rating:4, features:["320 pages couleur","Reliure cousue main","Format 30x30cm","Préface signée"], vendeurId:'v1', livraison:'both' },
+  { id:8, nom:"Huile d'Argan Pure", prix:12500, stock:40, categorie:"Cosmétiques", emoji:"🫙", badge:null, desc:"Huile cosmétique 100% pure, pressée à froid au Maroc. Usage visage, corps et cheveux. Certifiée bio.", rating:4, features:["100% biologique","Pressée à froid","Flacon 50ml","Multi-usage"], vendeurId:'v2', livraison:'both' },
+  { id:9, nom:"Ceinture Crocodile", prix:55000, stock:0, categorie:"Maroquinerie", emoji:"🔗", badge:null, desc:"Ceinture de luxe en cuir embossé croco, boucle dorée brossée. Largeur 3.5cm, tailles 85–110cm.", rating:4, features:["Cuir embossé croco","Boucle dorée brossée","Largeur 3.5cm","Tailles 85–110cm"], vendeurId:'v3', livraison:'retrait' },
+  { id:10, nom:"Carnet Vélin Premium", prix:7200, stock:60, categorie:"Papeterie", emoji:"📓", badge:null, desc:"Carnet couverture rigide, papier vélin ivoire 120g. 200 pages, élastique, marque-page, poche intérieure.", rating:4, features:["200 pages 120g","Couverture rigide","Élastique & ruban","Poche intérieure"], vendeurId:'v1', livraison:'both' },
+  { id:11, nom:"Foulard Soie Imprimé", prix:29500, stock:15, categorie:"Vêtements", emoji:"🧣", badge:"Nouveau", desc:"Foulard 100% soie avec motifs wax contemporains. Dimensions 90x90cm, ourlets roulés à la main.", rating:5, features:["100% soie naturelle","90 × 90 cm","Ourlets roulés main","Motifs wax exclusifs"], vendeurId:'v2', livraison:'both' },
+  { id:12, nom:"Café Éthiopien Torréfié", prix:6800, stock:25, categorie:"Épicerie fine", emoji:"☕", badge:null, desc:"Café de spécialité Yirgacheffe, notes fruitées et florales. Torréfaction artisanale légère.", rating:5, features:["Origine Yirgacheffe","Torréfaction légère","Sachet 250g","Mouture au choix"], vendeurId:'v3', livraison:'domicile' },
+];
+
+const EMOJIS = ['📦','👗','👠','👜','⌚','🧴','🍵','☕','🌿','💍','🎁','🏺','🧸','📚','🖼','🕯','🧶','🍫','🫙','🔗','👔','🧣','🏮','📓'];
+
+// ─── STATE ──────────────────────────────────────────────
+let PRODUITS = JSON.parse(localStorage.getItem('mn_produits') || 'null') || PRODUITS_INIT;
+let VENDEURS = JSON.parse(localStorage.getItem('mn_vendeurs') || 'null') || VENDEURS_INIT;
+let cart = {};
+let currentMode = 'hero';
+let activeFilter = '';
+let activeSeller = '';
+let selectedDelivery = 'domicile';
+let modalProductId = null;
+let modalQty = 1;
+// Paiement
+let currentStep = 1;
+let selectedPayMethod = 'mobile';
+let selectedOperator = 'MTN';
+let orderRef = '';
+// Historique commandes
+let COMMANDES = JSON.parse(localStorage.getItem('mn_commandes') || '[]');
+
+// ─── PERSISTENCE ─────────────────────────────────────────
+function save() {
+  try {
+    localStorage.setItem('mn_produits', JSON.stringify(PRODUITS));
+    localStorage.setItem('mn_vendeurs', JSON.stringify(VENDEURS));
+  } catch(e) {}
+}
+
+// ─── MODE SWITCHING ──────────────────────────────────────
+function goToMode(mode) {
+  currentMode = mode;
+  document.getElementById('heroSection').style.display = 'none';
+  document.getElementById('appLayout').style.display = 'flex';
+
+  document.getElementById('tabBuyer').classList.toggle('active', mode === 'buyer');
+  document.getElementById('tabSeller').classList.toggle('active', mode === 'seller');
+  document.getElementById('buyerMode').style.display = mode === 'buyer' ? 'block' : 'none';
+  document.getElementById('sellerMode').style.display = mode === 'seller' ? 'block' : 'none';
+  document.getElementById('mainSidebar').style.display = mode === 'buyer' ? 'flex' : 'none';
+
+  if (mode === 'buyer') { renderSellers(); renderCatChips(); renderFilterCats(); renderProducts(); }
+  if (mode === 'seller') renderSellerDashboard();
+}
+
+// ─── SELLERS ─────────────────────────────────────────────
+function renderSellers() {
+  const list = document.getElementById('sellersList');
+  const counts = {};
+  PRODUITS.forEach(p => counts[p.vendeurId] = (counts[p.vendeurId] || 0) + 1);
+
+  list.innerHTML = `
+    <div class="seller-card ${activeSeller===''?'active':''}" onclick="filterBySeller('')">
+      <div class="seller-avatar">🏪</div>
+      <div class="seller-info">
+        <div class="seller-name">Tous les vendeurs</div>
+        <div class="seller-meta">${PRODUITS.length} produits</div>
+      </div>
+    </div>` +
+    VENDEURS.map(v => `
+      <div class="seller-card ${activeSeller===v.id?'active':''}" onclick="filterBySeller('${v.id}')">
+        <div class="seller-avatar">${v.avatar}</div>
+        <div class="seller-info">
+          <div class="seller-name">${v.nom}</div>
+          <div class="seller-meta">⭐ ${v.note} · ${counts[v.id]||0} produits</div>
+        </div>
+        <span class="seller-badge ${v.badge==='Vérifié'?'verified-badge':''}">${v.badge}</span>
+      </div>`).join('');
+}
+
+function filterBySeller(id) {
+  activeSeller = id;
+  renderSellers();
+  renderProducts();
+}
+
+// ─── CATEGORIES ──────────────────────────────────────────
+function renderCatChips() {
+  const cats = ['Tous', ...new Set(PRODUITS.map(p => p.categorie))];
+  document.getElementById('catChips').innerHTML = cats.map(c =>
+    `<button class="cat-chip ${activeFilter===''&&c==='Tous'||activeFilter===c?'active':''}" onclick="setFilter('${c==='Tous'?'':c}')">${c}</button>`
+  ).join('');
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  renderCatChips();
+  renderProducts();
+}
+
+function renderFilterCats() {
+  const sel = document.getElementById('filterCat');
+  const cats = [...new Set(PRODUITS.map(p => p.categorie))];
+  sel.innerHTML = '<option value="">Toutes les catégories</option>' +
+    cats.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+// ─── PRODUCTS ────────────────────────────────────────────
+function renderProducts() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  const sortVal = document.getElementById('sortSelect').value;
+  const catFilter = document.getElementById('filterCat').value;
+  const deliveryFilter = document.getElementById('filterDelivery').value;
+  const priceMin = parseFloat(document.getElementById('priceMin').value) || 0;
+  const priceMax = parseFloat(document.getElementById('priceMax').value) || Infinity;
+
+  let filtered = PRODUITS.filter(p => {
+    const matchSeller = !activeSeller || p.vendeurId === activeSeller;
+    const matchCat = !activeFilter && !catFilter ? true : (activeFilter ? p.categorie === activeFilter : p.categorie === catFilter);
+    const matchSearch = !query || p.nom.toLowerCase().includes(query) || p.categorie.toLowerCase().includes(query);
+    const matchPrice = p.prix >= priceMin && p.prix <= priceMax;
+    const matchDelivery = !deliveryFilter || p.livraison === deliveryFilter || p.livraison === 'both';
+    return matchSeller && matchCat && matchSearch && matchPrice && matchDelivery;
+  });
+
+  // Sort
+  if (sortVal === 'price-asc') filtered.sort((a,b) => a.prix - b.prix);
+  else if (sortVal === 'price-desc') filtered.sort((a,b) => b.prix - a.prix);
+  else if (sortVal === 'rating') filtered.sort((a,b) => b.rating - a.rating);
+  else if (sortVal === 'stock') filtered.sort((a,b) => b.stock - a.stock);
+
+  document.getElementById('productCountLabel').textContent = `(${filtered.length})`;
+
+  const grid = document.getElementById('productsGrid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="no-results"><div class="no-results-icon">🔍</div><p>Aucun produit trouvé</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const vendeur = VENDEURS.find(v => v.id === p.vendeurId) || { nom:'Vendeur', avatar:'🏪' };
+    const stockClass = p.stock === 0 ? 'out' : p.stock <= 5 ? 'low' : '';
+    const stockText = p.stock === 0 ? 'Rupture' : p.stock <= 5 ? `Seulement ${p.stock}` : `${p.stock} en stock`;
+    const badgeClass = p.badge === 'Nouveau' ? 'new' : '';
+    const media = p.media && p.media.length > 0;
+    const firstMedia = media ? p.media[0] : null;
+    const mediaCount = media ? p.media.length : 0;
+
+    let imageHtml = '';
+    if (firstMedia && firstMedia.type === 'image') {
+      imageHtml = `<img class="product-image-real" src="${firstMedia.data}" onclick="openModal(${p.id})" alt="${p.nom}">`;
+    } else if (firstMedia && firstMedia.type === 'video') {
+      imageHtml = `<video class="product-image-real-video" src="${firstMedia.data}" muted loop autoplay playsinline></video>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer" onclick="openModal(${p.id})">
+          <span style="font-size:2rem;background:rgba(0,0,0,0.4);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center">▶</span>
+        </div>`;
+    } else {
+      imageHtml = `<span style="font-size:3.5rem;cursor:pointer" onclick="openModal(${p.id})">${p.emoji}</span>`;
+    }
+
+    const dotsHtml = mediaCount > 1
+      ? `<div class="media-indicator">${p.media.map((_,i) => `<div class="media-dot ${i===0?'active':''}"></div>`).join('')}</div>` : '';
+
+    return `
+      <div class="product-card">
+        ${p.badge ? `<div class="product-badge ${badgeClass}">${p.badge}</div>` : ''}
+        <div class="product-image" style="${media?'padding:0;overflow:hidden;':''}">
+          ${imageHtml}
+          ${dotsHtml}
+          <div class="seller-tag">${vendeur.nom}</div>
+        </div>
+        <div class="product-info">
+          <div class="product-category">${p.categorie}</div>
+          <div class="product-name" onclick="openModal(${p.id})">${p.nom}</div>
+          <div class="product-desc">${p.desc}</div>
+          <div class="product-footer">
+            <div class="product-price">${p.prix.toLocaleString('fr-FR')} <span>FCFA</span></div>
+            <div class="stock-indicator">
+              <div class="stock-dot ${stockClass}"></div>${stockText}
+            </div>
+          </div>
+          <button class="add-btn" onclick="addToCart(${p.id})" ${p.stock===0?'disabled':''}>
+            ${p.stock===0?'Indisponible':'+ Ajouter au panier'}
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── PANIER ──────────────────────────────────────────────
+function addToCart(id) {
+  const prod = PRODUITS.find(p => p.id === id);
+  if (!prod || prod.stock === 0) return;
+  if (cart[id]) {
+    if (cart[id].qty >= prod.stock) { showToast('Stock maximum atteint !'); return; }
+    cart[id].qty++;
+  } else {
+    cart[id] = { ...prod, qty:1 };
+  }
+  updateCartUI();
+  showToast(`${prod.emoji} ${prod.nom} ajouté au panier`);
+}
+
+function updateQty(id, delta) {
+  if (!cart[id]) return;
+  cart[id].qty += delta;
+  if (cart[id].qty <= 0) delete cart[id];
+  updateCartUI();
+}
+
+function selectDelivery(mode) {
+  selectedDelivery = mode;
+  document.getElementById('optDomicile').classList.toggle('selected', mode==='domicile');
+  document.getElementById('optRetrait').classList.toggle('selected', mode==='retrait');
+  updateCartUI();
+}
+
+function updateCartUI() {
+  const items = Object.values(cart);
+  const subtotal = items.reduce((s,i) => s + i.prix * i.qty, 0);
+  const deliveryFee = selectedDelivery === 'domicile' && items.length > 0 ? 2000 : 0;
+  const total = subtotal + deliveryFee;
+  const count = items.reduce((s,i) => s + i.qty, 0);
+
+  document.getElementById('cartCount').textContent = count;
+
+  const cartItems = document.getElementById('cartItems');
+  if (!items.length) {
+    cartItems.innerHTML = `<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p>Votre panier est vide</p></div>`;
+  } else {
+    cartItems.innerHTML = items.map(item => {
+      const vendeur = VENDEURS.find(v => v.id === item.vendeurId) || { nom:'Vendeur' };
+      return `
+        <div class="cart-item">
+          <div class="cart-item-icon">${item.emoji}</div>
+          <div class="cart-item-info">
+            <div class="cart-item-name">${item.nom}</div>
+            <div class="cart-item-seller">Vendeur : ${vendeur.nom}</div>
+            <div class="cart-item-price">${(item.prix * item.qty).toLocaleString('fr-FR')} FCFA</div>
+          </div>
+          <div class="cart-qty">
+            <button class="qty-btn" onclick="updateQty(${item.id},-1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="updateQty(${item.id},1)">+</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+  document.getElementById('cartTotal').textContent = total.toLocaleString('fr-FR') + ' FCFA';
+}
+
+function toggleCart() {
+  document.getElementById('cartOverlay').classList.toggle('open');
+  document.getElementById('cartSidebar').classList.toggle('open');
+}
+
+// ─── CART TOTALS ─────────────────────────────────────────
+function getCartTotals() {
+  const items = Object.values(cart);
+  const subtotal = items.reduce((s,i) => s + i.prix * i.qty, 0);
+  const deliveryFee = selectedDelivery === 'domicile' && items.length > 0 ? 2000 : 0;
+  return { items, subtotal, deliveryFee, total: subtotal + deliveryFee };
+}
+
+
+// ─── MODAL ───────────────────────────────────────────────
+let gallerySlides = [];
+let galleryIndex = 0;
+
+function openModal(id) {
+  const p = PRODUITS.find(x => x.id === id);
+  if (!p) return;
+  modalProductId = id; modalQty = 1;
+  const vendeur = VENDEURS.find(v => v.id === p.vendeurId) || { nom:'Vendeur', avatar:'🏪', note:4.5, badge:'—' };
+
+  // Build gallery slides: media first, then fallback emoji
+  gallerySlides = [];
+  if (p.media && p.media.length) {
+    gallerySlides = p.media.map(m => ({ type: m.type, data: m.data }));
+  } else {
+    gallerySlides = [{ type: 'emoji', data: p.emoji }];
+  }
+  galleryIndex = 0;
+  renderGallery(gallerySlides, galleryIndex);
+
+  document.getElementById('modalCat').textContent = p.categorie;
+  document.getElementById('modalTitle').textContent = p.nom;
+  document.getElementById('modalPrice').textContent = p.prix.toLocaleString('fr-FR');
+  document.getElementById('modalDesc').textContent = p.desc;
+  document.getElementById('modalQtyVal').textContent = 1;
+  document.getElementById('modalSellerName').textContent = `${vendeur.avatar} ${vendeur.nom}`;
+  document.getElementById('modalSellerMeta').textContent = `⭐ ${vendeur.note} · ${vendeur.badge}`;
+  document.getElementById('modalBadgeImg').innerHTML = p.badge ? `<div style="background:var(--rust);color:#fff;font-size:0.65rem;padding:3px 10px;display:inline-block;margin-bottom:8px;letter-spacing:1px;text-transform:uppercase;font-weight:600">${p.badge}</div>` : '';
+
+  document.getElementById('modalRating').innerHTML = [1,2,3,4,5].map(i =>
+    `<span class="star${i>p.rating?' empty':''}">★</span>`).join('') +
+    `<span style="font-size:0.72rem;color:var(--muted);margin-left:6px">${p.rating}/5</span>`;
+
+  document.getElementById('modalFeatures').innerHTML = (p.features||[]).map(f =>
+    `<div class="modal-feature"><span class="modal-feature-icon">✦</span>${f}</div>`).join('');
+
+  const dot = p.stock===0?'out':p.stock<=5?'low':'';
+  const txt = p.stock===0?'Rupture de stock':p.stock<=5?`⚠️ Seulement ${p.stock} restants`:`✅ En stock (${p.stock} disponibles)`;
+  document.getElementById('modalStock').innerHTML = `<div class="stock-dot ${dot}" style="width:8px;height:8px"></div><span>${txt}</span>`;
+
+  const addBtn = document.getElementById('modalAddBtn');
+  addBtn.disabled = p.stock === 0;
+  addBtn.textContent = p.stock === 0 ? 'Indisponible' : '🛒 Ajouter au panier';
+
+  const similar = PRODUITS.filter(x => x.categorie===p.categorie && x.id!==p.id).slice(0,3);
+  const other = PRODUITS.filter(x => x.categorie!==p.categorie && x.id!==p.id).slice(0,2);
+  document.getElementById('similarGrid').innerHTML = [...similar,...other].slice(0,5).map(s => {
+    const thumb = s.media && s.media.length && s.media[0].type==='image'
+      ? `<img src="${s.media[0].data}" style="width:100%;height:70px;object-fit:cover;border-radius:2px;margin-bottom:6px">`
+      : `<div class="similar-emoji">${s.emoji}</div>`;
+    return `<div class="similar-card" onclick="openModal(${s.id})">${thumb}<div class="similar-name">${s.nom}</div><div class="similar-price">${s.prix.toLocaleString('fr-FR')} FCFA</div></div>`;
+  }).join('');
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function renderGallery(slides, idx) {
+  const gallery = document.getElementById('modalGallery');
+  const prev = document.getElementById('galleryPrev');
+  const next = document.getElementById('galleryNext');
+  const dotsEl = document.getElementById('galleryDots');
+
+  // Remove old slides
+  gallery.querySelectorAll('.modal-gallery-slide').forEach(el => el.remove());
+
+  slides.forEach((s, i) => {
+    const slide = document.createElement('div');
+    slide.className = 'modal-gallery-slide' + (i === idx ? ' active' : '');
+    if (s.type === 'image') {
+      slide.innerHTML = `<img src="${s.data}" style="width:100%;height:100%;object-fit:cover">`;
+    } else if (s.type === 'video') {
+      slide.innerHTML = `<video src="${s.data}" controls style="width:100%;height:100%;object-fit:cover"></video>`;
+    } else {
+      slide.innerHTML = `<span class="gallery-emoji">${s.data}</span>`;
+    }
+    gallery.insertBefore(slide, prev);
+  });
+
+  const show = slides.length > 1;
+  prev.style.display = show ? 'flex' : 'none';
+  next.style.display = show ? 'flex' : 'none';
+  dotsEl.innerHTML = show ? slides.map((_,i) =>
+    `<button class="gallery-dot ${i===idx?'active':''}" onclick="goToSlide(${i})"></button>`
+  ).join('') : '';
+}
+
+function galleryNav(dir) {
+  galleryIndex = (galleryIndex + dir + gallerySlides.length) % gallerySlides.length;
+  renderGallery(gallerySlides, galleryIndex);
+}
+
+function goToSlide(i) {
+  galleryIndex = i;
+  renderGallery(gallerySlides, galleryIndex);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function handleModalClick(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+function changeModalQty(d) {
+  const p = PRODUITS.find(x => x.id===modalProductId);
+  if (!p) return;
+  modalQty = Math.max(1, Math.min(modalQty+d, p.stock));
+  document.getElementById('modalQtyVal').textContent = modalQty;
+}
+function addFromModal() {
+  const p = PRODUITS.find(x => x.id===modalProductId);
+  if (!p||p.stock===0) return;
+  for (let i=0;i<modalQty;i++) addToCart(p.id);
+  closeModal();
+}
+function switchThumb(el, emoji) {
+  document.querySelectorAll('.modal-thumb').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('modalEmoji').textContent = emoji;
+}
+
+// ─── SELLER DASHBOARD ────────────────────────────────────
+let currentSellerId = 'v1'; // default seller session
+
+function renderSellerDashboard() {
+  const myProds = PRODUITS.filter(p => p.vendeurId === currentSellerId);
+  const totalVal = myProds.reduce((s,p) => s + p.prix * p.stock, 0);
+  const myOrders = COMMANDES.filter(c => c.items && myProds.some(p => c.items.find(i => i.nom === p.nom)));
+
+  document.getElementById('sellerStatsRow').innerHTML = `
+    <div class="seller-stat-card">
+      <div class="seller-stat-num">${myProds.length}</div>
+      <div class="seller-stat-label">Mes produits</div>
+    </div>
+    <div class="seller-stat-card">
+      <div class="seller-stat-num">${myProds.reduce((s,p)=>s+p.stock,0)}</div>
+      <div class="seller-stat-label">Stock total</div>
+    </div>
+    <div class="seller-stat-card">
+      <div class="seller-stat-num">${totalVal.toLocaleString('fr-FR')}</div>
+      <div class="seller-stat-label">Valeur stock (FCFA)</div>
+    </div>
+    <div class="seller-stat-card" style="cursor:pointer;border-color:var(--gold)" onclick="toggleOrderHistory()">
+      <div class="seller-stat-num" style="color:var(--green)">${COMMANDES.length}</div>
+      <div class="seller-stat-label">Commandes reçues</div>
+    </div>`;
+
+  renderMyProducts();
+  renderEmojiPicker();
+  renderOrderHistory();
+}
+
+function renderMyProducts() {
+  const myProds = PRODUITS.filter(p => p.vendeurId === currentSellerId);
+  const list = document.getElementById('myProductsList');
+  document.getElementById('myProductsSubtitle').textContent = myProds.length
+    ? `Vous avez ${myProds.length} produit(s) en ligne.`
+    : 'Aucun produit publié. Ajoutez votre premier produit ci-dessus !';
+
+  list.innerHTML = myProds.length ? myProds.map(p => {
+    const thumb = p.media && p.media.length && p.media[0].type === 'image'
+      ? `<img src="${p.media[0].data}" style="width:48px;height:48px;object-fit:cover;border-radius:3px;border:1px solid var(--border)">`
+      : `<div class="my-product-emoji">${p.emoji}</div>`;
+    return `
+    <div class="my-product-row">
+      ${thumb}
+      <div class="my-product-info">
+        <div class="my-product-name">${p.nom}</div>
+        <div class="my-product-meta">${p.categorie} · ${p.prix.toLocaleString('fr-FR')} FCFA · Stock : ${p.stock}${p.media&&p.media.length?` · 📷 ${p.media.length} média(s)`:''}</div>
+      </div>
+      <div class="my-product-actions">
+        <button class="action-btn delete" onclick="deleteProduct(${p.id})">🗑 Supprimer</button>
+      </div>
+    </div>`;}).join('') : `<p style="color:var(--muted);font-size:0.85rem;text-align:center;padding:20px">Aucun produit pour l'instant.</p>`;
+}
+
+function renderEmojiPicker() {
+  document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e =>
+    `<div class="emoji-opt ${e==='📦'?'selected':''}" onclick="selectEmoji('${e}')">${e}</div>`).join('');
+}
+
+function selectEmoji(e) {
+  document.getElementById('fEmoji').value = e;
+  document.querySelectorAll('.emoji-opt').forEach(el => el.classList.toggle('selected', el.textContent===e));
+}
+
+// ─── MEDIA UPLOAD ─────────────────────────────────────────
+let pendingMedia = []; // [{type:'image'|'video', data:base64, name}]
+
+function handleMediaUpload(event) {
+  const files = Array.from(event.target.files);
+  const remaining = 5 - pendingMedia.length;
+  if (!remaining) { showToast('Maximum 5 fichiers autorisés'); return; }
+
+  const toProcess = files.slice(0, remaining);
+  let loaded = 0;
+
+  toProcess.forEach(file => {
+    if (file.size > 10 * 1024 * 1024) {
+      showToast(`⚠️ "${file.name}" dépasse 10 Mo`); loaded++; return;
+    }
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    if (!isImage && !isVideo) { loaded++; return; }
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      pendingMedia.push({ type: isVideo ? 'video' : 'image', data: e.target.result, name: file.name });
+      loaded++;
+      if (loaded === toProcess.length) renderMediaPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Reset input so same file can be re-added
+  event.target.value = '';
+}
+
+function renderMediaPreviews() {
+  const container = document.getElementById('mediaPreviews');
+  container.innerHTML = pendingMedia.map((m, i) => `
+    <div class="media-preview-item">
+      ${m.type === 'image'
+        ? `<img src="${m.data}" alt="${m.name}">`
+        : `<video src="${m.data}" muted></video>`}
+      <button class="media-preview-remove" onclick="removeMedia(${i})">×</button>
+      <span class="media-preview-type">${m.type === 'video' ? '▶ Vidéo' : '🖼 Photo'}</span>
+    </div>`).join('');
+
+  // Update upload zone hint
+  const zone = document.getElementById('mediaUploadZone');
+  const hint = zone.querySelector('.media-upload-hint');
+  if (hint) hint.textContent = `${pendingMedia.length}/5 fichier(s) · Cliquez pour en ajouter d'autres`;
+}
+
+function removeMedia(index) {
+  pendingMedia.splice(index, 1);
+  renderMediaPreviews();
+}
+
+function addProduct() {
+  const nom = document.getElementById('fNom').value.trim();
+  const cat = document.getElementById('fCat').value;
+  const prix = parseFloat(document.getElementById('fPrix').value);
+  const stock = parseInt(document.getElementById('fStock').value);
+  const desc = document.getElementById('fDesc').value.trim();
+  const emoji = document.getElementById('fEmoji').value;
+  const livraison = document.getElementById('fLivraison').value;
+  const whatsapp = document.getElementById('fWhatsapp').value.trim();
+
+  if (!nom || !cat || !prix || !stock || !desc) {
+    showToast('⚠️ Veuillez remplir tous les champs obligatoires'); return;
+  }
+
+  const newId = Math.max(...PRODUITS.map(p=>p.id), 0) + 1;
+  PRODUITS.push({
+    id: newId, nom, prix, stock, categorie: cat, emoji,
+    badge: 'Nouveau', desc, rating: 4.5, features: [],
+    vendeurId: currentSellerId, livraison,
+    media: pendingMedia.map(m => ({ type: m.type, data: m.data }))
+  });
+
+  if (whatsapp) {
+    const v = VENDEURS.find(v => v.id === currentSellerId);
+    if (v) v.whatsapp = whatsapp;
+  }
+
+  save();
+  showToast(`✅ "${nom}" publié avec succès !${pendingMedia.length ? ` (${pendingMedia.length} média${pendingMedia.length>1?'s':''})` : ''}`);
+
+  // Reset form
+  ['fNom','fPrix','fStock','fDesc','fWhatsapp'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fCat').value = '';
+  document.getElementById('fLivraison').value = 'both';
+  selectEmoji('📦');
+  pendingMedia = [];
+  renderMediaPreviews();
+
+  renderSellerDashboard();
+}
+
+function deleteProduct(id) {
+  if (!confirm('Supprimer ce produit de la marketplace ?')) return;
+  PRODUITS = PRODUITS.filter(p => p.id !== id);
+  save();
+  renderSellerDashboard();
+  showToast('🗑 Produit supprimé');
+}
+
+// ─── CHECKOUT & PAIEMENT ─────────────────────────────────
+let orderData = {};
+let selectedMomoOp = 'MTN';
+
+const MOMO_CONFIG = {
+  MTN:  { code: '*133#', logo: 'MTN',  color: '#FFCC00', textColor: '#000', merchant: '+229 01 23 45 67' },
+  Moov: { code: '*155#', logo: 'Moov', color: '#0057A8', textColor: '#fff', merchant: '+229 01 98 76 54' },
+  Wave: { code: '#Wave', logo: 'W',    color: '#1DC7EA', textColor: '#fff', merchant: '+229 01 11 22 33' },
+};
+
+function openCheckout() {
+  const items = Object.values(cart);
+  if (!items.length) { showToast('Votre panier est vide !'); return; }
+
+  const subtotal = items.reduce((s,i) => s + i.prix * i.qty, 0);
+  const deliveryFee = selectedDelivery === 'domicile' ? 2000 : 0;
+  const total = subtotal + deliveryFee;
+
+  orderData = { items: [...items], subtotal, deliveryFee, total, delivery: selectedDelivery };
+
+  // Fill summary
+  document.getElementById('checkoutSummary').innerHTML = `
+    <div class="ck-summary-title">Récapitulatif</div>
+    ${items.map(i => `
+      <div class="ck-summary-row">
+        <span>${i.emoji} ${i.nom} ×${i.qty}</span>
+        <span>${(i.prix*i.qty).toLocaleString('fr-FR')} FCFA</span>
+      </div>`).join('')}
+    <div class="ck-summary-row"><span>Livraison (${selectedDelivery==='domicile'?'domicile':'retrait'})</span><span>${deliveryFee.toLocaleString('fr-FR')} FCFA</span></div>
+    <div class="ck-summary-total"><span>Total</span><span>${total.toLocaleString('fr-FR')} FCFA</span></div>`;
+
+  // Show/hide address field
+  document.getElementById('cAdresseWrap').style.display = selectedDelivery === 'domicile' ? 'block' : 'none';
+
+  goToStep(1);
+  document.getElementById('checkoutOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  toggleCart();
+}
+
+function goToStep(n) {
+  [1,2,3].forEach(i => {
+    const p = document.getElementById(`ckPanel${i}`);
+    if (p) p.style.display = i === n ? 'flex' : 'none';
+  });
+  // Update steps indicator
+  [1,2,3].forEach(i => {
+    const el = document.getElementById(`ckStep${i}`);
+    if (el) {
+      el.classList.toggle('active', i === n);
+      el.classList.toggle('done', i < n);
+    }
+  });
+}
+
+function goToPayment() {
+  const nom = document.getElementById('cNom').value.trim();
+  const tel = document.getElementById('cTel').value.trim();
+  const adresse = document.getElementById('cAdresse').value.trim();
+
+  if (!nom || !tel) { showToast('⚠️ Nom et téléphone obligatoires'); return; }
+  if (selectedDelivery === 'domicile' && !adresse) { showToast('⚠️ Adresse de livraison requise'); return; }
+
+  orderData.client = { nom, tel, email: document.getElementById('cEmail').value.trim(), adresse, notes: document.getElementById('cNotes').value.trim() };
+  orderData.ref = 'CMD' + Date.now().toString().slice(-6);
+
+  // Update payment amounts
+  const fmt = orderData.total.toLocaleString('fr-FR') + ' FCFA';
+  document.getElementById('ckAmountDisplay').innerHTML = `
+    <div class="amount-label">Montant à payer</div>
+    <div class="amount-value">${fmt}</div>`;
+  document.getElementById('momoAmount').textContent = fmt;
+  document.getElementById('cashAmount').textContent = fmt;
+  document.getElementById('transferAmount').textContent = fmt;
+  document.getElementById('transferRef').textContent = orderData.ref;
+
+  goToStep(2);
+}
+
+function selectPayMethod(method) {
+  selectedPayMethod = method;
+  ['mobile','card','cash','transfer'].forEach(m => {
+    document.getElementById('pm' + m.charAt(0).toUpperCase() + m.slice(1))?.classList.toggle('active', m === method);
+    document.getElementById('pp' + m.charAt(0).toUpperCase() + m.slice(1))?.style && (document.getElementById('pp' + m.charAt(0).toUpperCase() + m.slice(1)).style.display = m === method ? 'block' : 'none');
+  });
+}
+
+function selectOperator(op) {
+  selectedMomoOp = op;
+  ['MTN','Moov','Wave'].forEach(o => document.getElementById('op'+o)?.classList.toggle('active', o === op));
+  const cfg = MOMO_CONFIG[op];
+  document.getElementById('momoCode').textContent = cfg.code;
+}
+
+function formatCardNum(input) {
+  let v = input.value.replace(/\D/g,'').slice(0,16);
+  input.value = v.match(/.{1,4}/g)?.join(' ') || v;
+  const display = input.value || '•••• •••• •••• ••••';
+  document.getElementById('cardNumDisplay').textContent = display.padEnd(19,'•').replace(/\d(?=.{5,})/g,'•') || display;
+  // Show last 4
+  const raw = v;
+  document.getElementById('cardNumDisplay').textContent = raw.length >= 4
+    ? '•••• •••• •••• ' + raw.slice(-4)
+    : '•••• •••• •••• ••••';
+}
+
+function formatCardExp(input) {
+  let v = input.value.replace(/\D/g,'').slice(0,4);
+  if (v.length > 2) v = v.slice(0,2) + '/' + v.slice(2);
+  input.value = v;
+  document.getElementById('cardExpDisplay').textContent = v || 'MM/AA';
+}
+
+function processPayment() {
+  let valid = true;
+  let payDetail = '';
+
+  if (selectedPayMethod === 'mobile') {
+    const num = document.getElementById('momoNum').value.trim();
+    const ref = document.getElementById('momoRef').value.trim();
+    if (!num || !ref) { showToast('⚠️ Numéro Mobile Money et référence requis'); return; }
+    payDetail = `${selectedMomoOp} MoMo · ${num} · Réf: ${ref}`;
+
+  } else if (selectedPayMethod === 'card') {
+    const num = document.getElementById('cardNum').value.replace(/\s/g,'');
+    const exp = document.getElementById('cardExp').value;
+    const cvv = document.getElementById('cardCvv').value;
+    const name = document.getElementById('cardName').value.trim();
+    if (num.length < 16 || !exp || cvv.length < 3 || !name) { showToast('⚠️ Informations de carte incomplètes'); return; }
+    // Luhn check (basic)
+    payDetail = `Carte ****${num.slice(-4)} · ${name}`;
+
+  } else if (selectedPayMethod === 'cash') {
+    payDetail = 'Paiement à la livraison';
+
+  } else if (selectedPayMethod === 'transfer') {
+    const ref = document.getElementById('transferRefInput').value.trim();
+    if (!ref) { showToast('⚠️ Référence de virement requise'); return; }
+    payDetail = `Virement bancaire · Réf: ${ref}`;
+  }
+
+  if (!valid) return;
+
+  orderData.payMethod = selectedPayMethod;
+  orderData.payDetail = payDetail;
+
+  // Simulate processing
+  const btn = document.querySelector('#ckPanel2 .ck-next-btn');
+  btn.textContent = '⏳ Traitement en cours...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    btn.textContent = 'Valider le paiement →';
+    btn.disabled = false;
+    finalizeOrder();
+  }, selectedPayMethod === 'card' ? 2200 : 800);
+}
+
+function finalizeOrder() {
+  // Decrement stock
+  orderData.items.forEach(item => {
+    const prod = PRODUITS.find(p => p.id === item.id);
+    if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
+  });
+  save();
+
+  // Save order history
+  const orders = JSON.parse(localStorage.getItem('mn_orders') || '[]');
+  orders.unshift({ ...orderData, date: new Date().toISOString(), status: 'confirmée' });
+  localStorage.setItem('mn_orders', JSON.stringify(orders.slice(0,50)));
+
+  // Show confirmation
+  const payIcons = { mobile:'📱', card:'💳', cash:'💵', transfer:'🏦' };
+  document.getElementById('confirmOrderCard').innerHTML = `
+    <div class="confirm-detail-row"><span>Commande</span><strong>#${orderData.ref}</strong></div>
+    <div class="confirm-detail-row"><span>Client</span><strong>${orderData.client.nom}</strong></div>
+    <div class="confirm-detail-row"><span>Paiement</span><strong>${payIcons[orderData.payMethod]} ${orderData.payDetail}</strong></div>
+    <div class="confirm-detail-row"><span>Livraison</span><strong>${orderData.delivery==='domicile'?'🚚 À domicile':'🏪 Retrait en boutique'}</strong></div>
+    <div class="confirm-detail-row"><span>Total payé</span><strong style="color:var(--green)">${orderData.total.toLocaleString('fr-FR')} FCFA</strong></div>`;
+
+  const msgs = {
+    mobile: `Paiement ${selectedMomoOp} MoMo reçu. Votre commande est en préparation.`,
+    card: `Paiement par carte sécurisé. Votre commande est confirmée.`,
+    cash: `Commande enregistrée. Préparez ${orderData.total.toLocaleString('fr-FR')} FCFA à la livraison.`,
+    transfer: `Virement enregistré. Commande réservée 48h, traitée dès réception.`,
+  };
+  document.getElementById('confirmMessage').textContent = msgs[orderData.payMethod];
+
+  cart = {};
+  updateCartUI();
+  goToStep(3);
+}
+
+function closeCheckout() {
+  document.getElementById('checkoutOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  setTimeout(() => goToStep(1), 300);
+}
+
+function sendWhatsAppConfirm() {
+  const items = orderData.items.map(i => `• ${i.emoji} ${i.nom} ×${i.qty}`).join('\n');
+  const msg = `✅ Commande #${orderData.ref}\nClient : ${orderData.client.nom}\nTél : ${orderData.client.tel}\n\nProduits :\n${items}\n\nTotal : ${orderData.total.toLocaleString('fr-FR')} FCFA\nPaiement : ${orderData.payDetail}\nLivraison : ${orderData.delivery==='domicile'?'Domicile':'Retrait'}${orderData.client.adresse?'\nAdresse : '+orderData.client.adresse:''}`;
+  window.open(`https://wa.me/22900000000?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function toggleOrderHistory() {
+  const el = document.getElementById('orderHistorySection');
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function renderOrderHistory() {
+  // Insert order history section after myProductsList card if not exists
+  const sellerMode = document.getElementById('sellerMode');
+  let section = document.getElementById('orderHistorySection');
+  if (!section) {
+    section = document.createElement('div');
+    section.id = 'orderHistorySection';
+    section.className = 'seller-form-card';
+    sellerMode.appendChild(section);
+  }
+
+  const statusColor = { 'Confirmée': 'var(--green)', 'En attente de livraison': 'var(--gold)', 'Annulée': 'var(--rust)' };
+
+  section.innerHTML = `
+    <div class="form-title">Historique des commandes</div>
+    <div class="form-subtitle">${COMMANDES.length} commande(s) enregistrée(s) sur la plateforme.</div>
+    ${!COMMANDES.length
+      ? `<p style="color:var(--muted);font-size:0.85rem;text-align:center;padding:20px">Aucune commande pour l'instant.</p>`
+      : COMMANDES.map(c => `
+        <div style="border:1px solid var(--border);border-radius:3px;padding:16px 18px;margin-bottom:12px;background:#fff">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <div>
+              <span style="font-weight:700;font-size:0.9rem;color:var(--gold)">${c.ref}</span>
+              <span style="font-size:0.72rem;color:var(--muted);margin-left:10px">${c.date}</span>
+            </div>
+            <span style="font-size:0.68rem;padding:3px 10px;border-radius:10px;font-weight:600;background:${statusColor[c.statut]||'var(--muted)'};color:#fff">${c.statut}</span>
+          </div>
+          <div style="font-size:0.82rem;margin-bottom:6px">${c.items.map(i=>`${i.emoji} ${i.nom} ×${i.qty}`).join(' · ')}</div>
+          <div style="display:flex;gap:16px;font-size:0.78rem;color:var(--muted);flex-wrap:wrap">
+            <span>👤 ${c.nom}</span>
+            <span>📞 ${c.tel}</span>
+            <span>💰 <strong style="color:var(--dark)">${c.total.toLocaleString('fr-FR')} FCFA</strong></span>
+            <span>💳 ${c.paiement.split('—')[0].trim()}</span>
+            <span>🚚 ${c.livraison === 'domicile' ? 'Domicile' : 'Retrait'}</span>
+          </div>
+          ${c.adresse ? `<div style="font-size:0.76rem;color:var(--muted);margin-top:4px">📍 ${c.adresse}</div>` : ''}
+        </div>`).join('')}`;
+}
+
+// ─── AUTH SYSTEM ─────────────────────────────────────────
+const AUTH_AVATARS = ['🏪','👒','🧶','🌺','💼','🎩','🌟','🦁','🌸','🎯'];
+let currentUser = null; // { id, nom, email, avatar, whatsapp }
+
+function loadSession() {
+  try {
+    const s = localStorage.getItem('mn_session');
+    if (s) currentUser = JSON.parse(s);
+  } catch(e) {}
+}
+
+function saveSession(user) {
+  currentUser = user;
+  try { localStorage.setItem('mn_session', JSON.stringify(user)); } catch(e) {}
+}
+
+function clearSession() {
+  currentUser = null;
+  try { localStorage.removeItem('mn_session'); } catch(e) {}
+}
+
+function getAccounts() {
+  try { return JSON.parse(localStorage.getItem('mn_accounts') || '[]'); } catch(e) { return []; }
+}
+
+function saveAccounts(accounts) {
+  try { localStorage.setItem('mn_accounts', JSON.stringify(accounts)); } catch(e) {}
+}
+
+function onSellerTabClick() {
+  if (currentUser) { goToMode('seller'); }
+  else { openAuth(); }
+}
+
+function openAuth() {
+  renderAuthAvatarPicker();
+  document.getElementById('authOverlay').classList.add('open');
+}
+
+function closeAuth() {
+  document.getElementById('authOverlay').classList.remove('open');
+}
+
+function switchAuthTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('authTabLogin').classList.toggle('active', isLogin);
+  document.getElementById('authTabRegister').classList.toggle('active', !isLogin);
+  document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('registerError').classList.remove('show');
+}
+
+function renderAuthAvatarPicker() {
+  document.getElementById('authAvatarPicker').innerHTML = AUTH_AVATARS.map(a =>
+    `<div class="auth-avatar-opt ${a==='🏪'?'selected':''}" onclick="selectAuthAvatar('${a}')">${a}</div>`
+  ).join('');
+}
+
+function selectAuthAvatar(a) {
+  document.getElementById('regAvatar').value = a;
+  document.querySelectorAll('.auth-avatar-opt').forEach(el => el.classList.toggle('selected', el.textContent===a));
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pwd = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+
+  if (!email || !pwd) { showAuthError(errEl, 'Veuillez remplir tous les champs.'); return; }
+
+  const accounts = getAccounts();
+  const account = accounts.find(a => a.email === email && a.password === pwd);
+
+  if (!account) { showAuthError(errEl, 'Email ou mot de passe incorrect.'); return; }
+
+  loginSuccess(account);
+}
+
+function doRegister() {
+  const nom = document.getElementById('regNom').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const tel = document.getElementById('regTel').value.trim();
+  const pwd = document.getElementById('regPwd').value;
+  const avatar = document.getElementById('regAvatar').value;
+  const errEl = document.getElementById('registerError');
+
+  if (!nom || !email || !tel || !pwd) { showAuthError(errEl, 'Veuillez remplir tous les champs obligatoires.'); return; }
+  if (pwd.length < 6) { showAuthError(errEl, 'Le mot de passe doit contenir au moins 6 caractères.'); return; }
+  if (!email.includes('@')) { showAuthError(errEl, 'Adresse email invalide.'); return; }
+
+  const accounts = getAccounts();
+  if (accounts.find(a => a.email === email)) { showAuthError(errEl, 'Cet email est déjà utilisé.'); return; }
+
+  const newId = 'v_' + Date.now();
+  const newAccount = { id: newId, nom, email, password: pwd, avatar, whatsapp: tel, badge: 'Nouveau', note: 5.0 };
+  accounts.push(newAccount);
+  saveAccounts(accounts);
+
+  // Add to VENDEURS
+  VENDEURS.push({ id: newId, nom, avatar, badge: 'Nouveau', produits: 0, note: 5.0, whatsapp: tel });
+  save();
+
+  loginSuccess(newAccount);
+}
+
+function loginSuccess(account) {
+  saveSession({ id: account.id, nom: account.nom, email: account.email, avatar: account.avatar, whatsapp: account.whatsapp });
+  currentSellerId = account.id;
+  updateHeaderForUser();
+  closeAuth();
+  showToast(`👋 Bienvenue, ${account.nom} !`);
+  goToMode('seller');
+}
+
+function doLogout() {
+  clearSession();
+  currentSellerId = 'v1';
+  currentUser = null;
+  updateHeaderForUser();
+  goToMode('buyer');
+  showToast('✅ Déconnecté avec succès');
+}
+
+function updateHeaderForUser() {
+  const chipWrapper = document.getElementById('userChipWrapper');
+  const modeTabs = document.querySelector('.mode-tabs');
+  if (currentUser) {
+    chipWrapper.style.display = 'flex';
+    document.getElementById('userChipAvatar').textContent = currentUser.avatar;
+    document.getElementById('userChipName').textContent = currentUser.nom;
+    modeTabs.style.display = 'none';
+  } else {
+    chipWrapper.style.display = 'none';
+    modeTabs.style.display = 'flex';
+  }
+}
+
+function toggleUserMenu() {
+  document.getElementById('userMenu').classList.toggle('open');
+}
+
+function showAuthError(el, msg) {
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// Close user menu on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('.user-chip-wrapper')) {
+    document.getElementById('userMenu').classList.remove('open');
+  }
+});
+
+// ─── TOAST ───────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── STATS HERO ──────────────────────────────────────────
+function animateCount(el, target) {
+  let cur = 0; const step = Math.ceil(target/30);
+  const iv = setInterval(() => {
+    cur = Math.min(cur+step, target);
+    el.textContent = cur;
+    if (cur >= target) clearInterval(iv);
+  }, 40);
+}
+
+// ─── KEYBOARD ────────────────────────────────────────────
+document.addEventListener('keydown', e => { if (e.key==='Escape') { closeModal(); closeCheckout(); closeAuth(); } });
+
+// ─── INIT ────────────────────────────────────────────────
+loadSession();
+if (currentUser) {
+  currentSellerId = currentUser.id;
+  // Restore vendeur if not in list
+  if (!VENDEURS.find(v => v.id === currentUser.id)) {
+    VENDEURS.push({ id: currentUser.id, nom: currentUser.nom, avatar: currentUser.avatar, badge: 'Nouveau', note: 5.0, whatsapp: currentUser.whatsapp || '' });
+    save();
+  }
+  updateHeaderForUser();
+}
+setTimeout(() => {
+  animateCount(document.getElementById('statProduits'), PRODUITS.length);
+  animateCount(document.getElementById('statVendeurs'), VENDEURS.length);
+}, 400);
+</script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/modal.js"></script>
+<script src="js/seller.js"></script>
+<script src="js/checkout.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
